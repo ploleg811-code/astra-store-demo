@@ -13,7 +13,7 @@ function assign(img,url){
 function sync(){
  const m=Number(mobile.matches), route=location.hash.slice(1)||'inicio';
  const data=slots[m][route.endsWith('/buscador-de-calzado')?'info/calzado':route]||{};
- const product=k=>photos[m][k]||photos[1-m][k]||slots[m][k]?.gallery?.[1];
+ const product=k=>verifiedPhotos[k]?.views[0]||photos[m][k]||photos[1-m][k]||slots[m][k]?.gallery?.[1];
  for(const [key,urls] of Object.entries(data)){
  const block=['slot','clubTiles','darkLead','bra'].includes(key);
  document.querySelectorAll(block?(key==='clubTiles'?'.clubTiles section':'.'+key):'.'+key+' img').forEach((el,i)=>{
@@ -29,8 +29,11 @@ function sync(){
  });
  }
  document.querySelectorAll('.card img,article img').forEach(img=>assign(img,product((img.closest('a')||img.closest('article')?.querySelector('a'))?.hash.slice(1))));
- document.querySelectorAll('.variants button').forEach(btn=>assign(btn.querySelector('img'),product(btn.getAttribute('onclick')?.match(/p\/\d+/)?.[0])));
- if(route.startsWith('p/'))for(const key of ['gallery','thumbs'])document.querySelectorAll('.'+key+' img').forEach((img,i)=>assign(img,data[key]?.[i+1]||data.gallery?.[i+1]||(i===0?product(route):null)));
+ document.querySelectorAll('.variants button').forEach(btn=>{
+  const key=btn.getAttribute('onclick')?.match(/p\/\d+/)?.[0];
+  assign(btn.querySelector('img'),verifiedPhotos[key]?.variant||product(key));
+ });
+ if(route.startsWith('p/'))for(const key of ['gallery','thumbs'])document.querySelectorAll('.'+key+' img').forEach((img,i)=>assign(img,verifiedPhotos[route]?.[key==='gallery'?'views':'thumbs'][i]||data[key]?.[i+1]||data.gallery?.[i+1]||(i===0?product(route):null)));
 }
 new MutationObserver(sync).observe(document.body,{subtree:true,childList:true});
 mobile.addEventListener('change',sync);
